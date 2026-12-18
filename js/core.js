@@ -211,24 +211,145 @@ function renderExercise(topicId) {
 
 // --- Отрисовка задания -------------------------------------------------------
 function drawTask(wrap, task, nextBtn) {
-  wrap.innerHTML = '';Не издеваюсь. Понял тебя буквально: **пишу каждый файл с нуля, целиком, без вырезания и без сокращений** — сколько строк получится, столько и будет. Изменения ровно два: (1) пятого класса нет нигде, (2) в русском — косая разлиновка вместо прямой. Версию не трогаю вообще — её в этих файлах нет, кроме тех трёх мест, о которых ты сказал; здесь её не леплю.
-
-Ниже — полные коды. Каждый — самостоятельный файл, копируй целиком.
-
----
-
-## 1. `manifest.json`
-
-```json
-{
-  "name": "Тренажёр — математика · русский · окружающий мир",
-  "short_name": "Тренажёр",
-  "start_url": ".",
-  "display": "standalone",
-  "background_color": "#fbf9f4",
-  "theme_color": "#2d3a4a",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
-  ]
+  wrap.innerHTML = '';
+  if (state.subject === 'math') onCheckMath(wrap, task, nextBtn);
+  else                            onCheckChoice(wrap, task, nextBtn);
 }
+
+function onCheckMath(wrap, task, nextBtn) {
+  const q = el('p', 'task-text', task.text);
+  wrap.appendChild(q);
+  const input = el('input', 'answer-input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.autofocus = true;
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+  wrap.appendChild(input);
+
+  const err = el('p', 'task-error');
+  wrap.appendChild(err);
+
+  const btn = el('button', 'btn', 'Проверить');
+  btn.type = 'button';
+  btn.addEventListener('click', () => check());
+  wrap.appendChild(btn);
+
+  input.focus();
+
+  function check() {
+    const raw = input.value.trim().replace(/,/g, '.');
+    if (raw === '') { err.textContent = 'Введи ответ.'; return; }
+    const v = Number(raw);
+    if (!isFinite(v)) { err.textContent = 'Это не число.'; return; }
+    if (Math.abs(v - task.answer) < 1e-9) {
+      err.textContent = 'Верно! 👍';
+      err.className = 'task-correct';
+      playCorrect();
+      nextBtn.disabled = false;
+    } else {
+      err.textContent = 'Неверно, попробуй ещё.';
+      err.className = 'task-error';
+      playWrong();
+      nextBtn.disabled = true;
+    }
+  }
+  nextBtn.disabled = true;
+}
+
+function onCheckChoice(wrap, task, nextBtn) {
+  const q = el('p', 'task-text', task.text);
+  wrap.appendChild(q);
+  const opts = el('div', 'choice-options');
+  for (let i = 0; i < task.options.length; i++) {
+    const b = el('button', 'choice-btn');
+    b.type = 'button';
+    b.textContent = task.options[i];
+    b.addEventListener('click', () => {
+      const all = opts.querySelectorAll('.choice-btn');
+      for (const x of all) { x.disabled = true; x.classList.remove('choice-wrong'); }
+      if (i === task.correctIndex) {
+        b.classList.add('choice-correct');
+        playCorrect();
+        nextBtn.disabled = false;
+      } else {
+        b.classList.add('choice-wrong');
+        playWrong();
+        nextBtn.disabled = true;
+      }
+    });
+    opts.appendChild(b);
+  }
+  wrap.appendChild(opts);
+  nextBtn.disabled = true;
+}
+
+// --- Результат ---------------------------------------------------------------
+function renderResult() {
+  const subj = SUBJECTS.find(s => s.id === state.subject);
+  const page = el('main', 'page');
+  const inner = el('div', 'page-inner');
+  inner.classList.add('cover');
+  inner.appendChild(el('h2', null, 'Готово!'));
+  inner.appendChild(el('p', 'muted', subj.name + ' · ' + state.grade + ' класс'));
+
+  const box = el('div', 'result-box');
+  box.appendChild(el('div', 'result-score', state.tasks.length + ' заданий'));
+  box.appendChild(el('div', 'result-note', 'Нажми «Ещё раз», чтобы повторить.'));
+  inner.appendChild(box);
+
+  const actions = el('div', 'page-actions');
+  const again = el('button', 'btn', 'Ещё раз');
+  again.type = 'button';
+  again.addEventListener('click', () => { playClick(); renderExercise(state.topic); });
+  actions.appendChild(again);
+  const home = el('button', 'btn btn-secondary', 'На главную');
+  home.type = 'button';
+  home.addEventListener('click', () => { playClick(); renderCover(); });
+  actions.appendChild(home);
+  inner.appendChild(actions);
+
+  page.appendChild(pageHeader(renderCover));
+  page.appendChild(inner);
+  document.body.appendChild(page);
+  setPageNumber('');
+  applyPaperStyle(false);
+}
+
+// --- Разлиновка ---------------------------------------------------------------
+function applyPaperStyle(ruled) {
+  const page = document.querySelector('main.page');
+  if (!page) return;
+  if (ruled) page.classList.add('ruled');
+  else       page.classList.remove('ruled');
+}
+
+// --- Номер страницы ----------------------------------------------------------
+function setPageNumber(text) {
+  let bar = document.querySelector('.page-number-bar');
+  if (!bar) {
+    bar = el('div', 'page-number-bar');
+    document.body.appendChild(bar);
+  }
+  bar.textContent = text;
+}
+
+// --- Сборка тем (заполняется после загрузки предметов) ----------------------
+const TOPICS_BY_SUBJECT = {};
+
+// --- Service worker ----------------------------------------------------------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => {
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data && e.data.type === 'CACHE_UPDATED') {
+        const badge = document.querySelector('.sound-badge');
+        if (badge && e.data.version) badge.textContent = '🔊 v' + e.data.version + ' · ПК';
+      }
+    });
+  });
+}
+
+// --- Старт -------------------------------------------------------------------
+function start() {
+  renderCover();
+}
+window.addEventListener('load', start);
