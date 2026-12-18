@@ -1,10 +1,9 @@
 // ==========================================================
-// ЯДРО · книга, навигация, проверка (v21)
+// ЯДРО · книга, навигация, проверка (v22)
 // ==========================================================
 
-const APP_VERSION = '21';
+const APP_VERSION = '22';
 
-// Глобальная функция перемешивания (нужна для russian.js и world.js)
 window.shuffle = function(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -78,52 +77,58 @@ function playWrong() {
   osc.start(now); osc.stop(now + 0.44);
 }
 
-// Звук перелистывания страницы — шуршание (коричневый шум), не «уху»
+// Звук перелистывания страницы — шелест бумаги + мягкий низкочастотный «вздох»
 function playTurn() {
   if (!state.soundOn) return;
   const ctx = getAudio(); if (!ctx) return;
   const now = ctx.currentTime;
-  const dur = 0.18;
+  const dur = 0.28;
+
   const noise = ctx.createBufferSource();
   const bufLen = Math.floor(ctx.sampleRate * dur);
   const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
   const d = buf.getChannelData(0);
-  let last = 0;
   for (let i = 0; i < bufLen; i++) {
-    // коричневый шум: сильное затухание низких частот, шелест страницы
-    last = (last + (Math.random() * 2 - 1) * 0.05) / 1.6;
-    d[i] = last * 0.5;
+    const env = Math.sin((i / bufLen) * Math.PI);
+    d[i] = (Math.random() * 2 - 1) * 0.55 * env;
   }
   noise.buffer = buf;
-  const lp = ctx.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6;
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-  noise.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
-  noise.start(now); noise.stop(now + dur + 0.05);
 
-  // второй слой — чуть тише и короче, для «шелеста», а не тона
-  const now2 = now + 0.05;
-  const dur2 = 0.12;
-  const n2 = ctx.createBufferSource();
-  const b2 = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur2), ctx.sampleRate);
-  const d2 = b2.getChannelData(0);
-  let l2 = 0;
-  for (let i = 0; i < b2.length; i++) {
-    l2 = (l2 + (Math.random() * 2 - 1) * 0.04) / 1.7;
-    d2[i] = l2 * 0.32;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(1800 + Math.random() * 600, now);
+  bp.frequency.exponentialRampToValueAtTime(900, now + dur);
+  bp.Q.value = 0.8;
+
+  const g1 = ctx.createGain();
+  g1.gain.setValueAtTime(0.0001, now);
+  g1.gain.exponentialRampToValueAtTime(0.20, now + 0.04);
+  g1.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  noise.connect(bp); bp.connect(g1); g1.connect(ctx.destination);
+  noise.start(now); noise.stop(now + dur + 0.02);
+
+  const noise2 = ctx.createBufferSource();
+  const bufLen2 = Math.floor(ctx.sampleRate * 0.16);
+  const buf2 = ctx.createBuffer(1, bufLen2, ctx.sampleRate);
+  const d2 = buf2.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < bufLen2; i++) {
+    last = (last + (Math.random() * 2 - 1) * 0.06) / 1.6;
+    d2[i] = last * 0.6;
   }
-  n2.buffer = b2;
-  const lp2 = ctx.createBiquadFilter();
-  lp2.type = 'lowpass'; lp2.frequency.value = 1200; lp2.Q.value = 0.5;
+  noise2.buffer = buf2;
+
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 600; lp.Q.value = 0.6;
+
   const g2 = ctx.createGain();
-  g2.gain.setValueAtTime(0.0001, now2);
-  g2.gain.exponentialRampToValueAtTime(0.14, now2 + 0.02);
-  g2.gain.exponentialRampToValueAtTime(0.0001, now2 + dur2);
-  n2.connect(lp2); lp2.connect(g2); g2.connect(ctx.destination);
-  n2.start(now2); n2.stop(now2 + dur2 + 0.05);
+  g2.gain.setValueAtTime(0.0001, now + 0.05);
+  g2.gain.exponentialRampToValueAtTime(0.16, now + 0.09);
+  g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+  noise2.connect(lp); lp.connect(g2); g2.connect(ctx.destination);
+  noise2.start(now + 0.05); noise2.stop(now + 0.24);
 }
 
 // ---------- Автосбор предметов из файлов ----------
@@ -175,7 +180,6 @@ function updateSoundBadge(version) {
 }
 window.updateSoundBadge = updateSoundBadge;
 
-// Слушаем версию от Service Worker
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (event) => {
     if (event.data && event.data.version) {
@@ -201,17 +205,16 @@ function applyPaperStyle() {
 
   const isSubjectScreen = state.view === 'subject';
   const isInsideSubject = ['grade', 'topics', 'exercise', 'result'].includes(state.view);
+  const isWorldBgView = isWorld && ['grade', 'topics'].includes(state.view);
+  const isWorldCellView = isWorld && ['exercise', 'result'].includes(state.view);
 
-  const showRuled = isRussian && isInsideSubject;
-  const showMath  = isMath  && isInsideSubject;
-  const showWorld = isWorld && isInsideSubject;
-
-  pageEl.classList.remove('ruled', 'math', 'world', 'board', 'subject-screen');
+  pageEl.classList.remove('ruled', 'math', 'world', 'world-cell', 'board', 'subject-screen');
 
   if (isSubjectScreen) pageEl.classList.add('subject-screen');
-  else if (showRuled) pageEl.classList.add('ruled');
-  else if (showMath) pageEl.classList.add('math');
-  else if (showWorld) pageEl.classList.add('world');
+  else if (isRussian && isInsideSubject) pageEl.classList.add('ruled');
+  else if (isMath && isInsideSubject) pageEl.classList.add('math');
+  else if (isWorldBgView) pageEl.classList.add('world');
+  else if (isWorldCellView) pageEl.classList.add('world-cell');
 }
 
 function setPageNumber(text) {
@@ -221,11 +224,33 @@ function setPageNumber(text) {
 function goTo(renderFn, direction = 'forward') {
   if (animating) return;
   animating = true;
-  playTurn();                                   // звук перелистывания на каждом переходе
-  const cls = direction === 'forward' ? 'turn-fwd' : 'turn-back';
-  pageInner.classList.add(cls);
-  setTimeout(() => { renderFn(); pageInner.scrollTop = 0; }, 250);
-  setTimeout(() => { pageInner.classList.remove(cls); animating = false; }, 560);
+  playTurn();
+
+  const page = pageEl;
+  const inner = pageInner;
+
+  const sheet = document.createElement('div');
+  sheet.className = 'turn-sheet ' + (direction === 'forward' ? 'to-left' : 'to-right');
+  sheet.innerHTML = inner.innerHTML;
+  page.appendChild(sheet);
+
+  inner.style.visibility = 'hidden';
+
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    renderFn();
+    inner.scrollTop = 0;
+    inner.style.visibility = '';
+    sheet.remove();
+    page.classList.remove('turning');
+    animating = false;
+  };
+
+  page.classList.add('turning');
+  sheet.addEventListener('animationend', finish, { once: true });
+  setTimeout(finish, 720);
 }
 
 function navBar(backLabel, backFn) {
@@ -664,7 +689,7 @@ function updateDotsAndNext(ok) {
   nextBtn.className = 'check-btn';
   nextBtn.textContent = isLast ? 'Показать результат' : 'Далее →';
   nextBtn.addEventListener('click', () => {
-    playTurn();                                  // шуршание при «Далее» внутри задания
+    playTurn();
     if (isLast) {
       goTo(renderResult, 'forward');
     } else {
@@ -722,5 +747,4 @@ function renderResult() {
   });
 }
 
-// Старт
 renderCover();
