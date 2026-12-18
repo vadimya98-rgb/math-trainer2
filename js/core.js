@@ -1,8 +1,8 @@
 // ==========================================================
-// ЯДРО · книга, навигация, проверка (v19)
+// ЯДРО · книга, навигация, проверка (v20)
 // ==========================================================
 
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 
 // Глобальная функция перемешивания (нужна для russian.js и world.js)
 window.shuffle = function(arr) {
@@ -78,6 +78,28 @@ function playWrong() {
   osc.start(now); osc.stop(now + 0.44);
 }
 
+// Звук перелистывания страницы (шелест, две короткие ноты)
+function playTurn() {
+  if (!state.soundOn) return;
+  const ctx = getAudio(); if (!ctx) return;
+  const now = ctx.currentTime;
+  const notes = [
+    { f: 320, t: 0.00, d: 0.16, g: 0.10 },
+    { f: 400, t: 0.10, d: 0.18, g: 0.08 },
+  ];
+  notes.forEach(({ f, t, d, g }) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(f, now + t);
+    gain.gain.setValueAtTime(0.0001, now + t);
+    gain.gain.exponentialRampToValueAtTime(g, now + t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(now + t); osc.stop(now + t + d + 0.05);
+  });
+}
+
 // ---------- Автосбор предметов из файлов ----------
 const SUBJECT_ORDER = ['math', 'russian', 'world'];
 
@@ -121,7 +143,7 @@ function updateSoundBadge(version) {
   const b = document.getElementById('sound-toggle');
   if (!b) return;
   if (version) b.dataset.version = version;
-  const icon = state.soundOn ? '🔊' : '🔇';
+  const icon = state.soundOn ? '🔊' : '🔈';
   const v = b.dataset.version || APP_VERSION;
   b.textContent = `${icon} v${v}`;
 }
@@ -145,10 +167,21 @@ if (soundBtn) {
 }
 updateSoundBadge(APP_VERSION);
 
+// --- Фон страницы по предмету и виду ----------------------------------------
 function applyPaperStyle() {
   const isRussian = state.subject && state.subject.id === 'russian';
+  const isMath = state.subject && state.subject.id === 'math';
+  const isWorld = state.subject && state.subject.id === 'world';
+  const isBoard = ['subject', 'grade', 'topics'].includes(state.view);   // выбор предмета/класса/задания
   const showRuled = isRussian && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
-  pageEl.classList.toggle('ruled', showRuled);
+  const showMath = isMath && ['exercise', 'result'].includes(state.view);
+  const showWorld = isWorld && ['exercise', 'result'].includes(state.view);
+
+  pageEl.classList.remove('ruled', 'board', 'math', 'world');
+  if (showRuled) pageEl.classList.add('ruled');
+  else if (showMath) pageEl.classList.add('math');
+  else if (showWorld) pageEl.classList.add('world');
+  else if (isBoard) pageEl.classList.add('board');
 }
 
 function setPageNumber(text) {
@@ -158,6 +191,7 @@ function setPageNumber(text) {
 function goTo(renderFn, direction = 'forward') {
   if (animating) return;
   animating = true;
+  playTurn();                                   // звук перелистывания на каждом переходе
   const cls = direction === 'forward' ? 'turn-fwd' : 'turn-back';
   pageInner.classList.add(cls);
   setTimeout(() => { renderFn(); pageInner.scrollTop = 0; }, 250);
@@ -206,7 +240,7 @@ function renderCover() {
   pageInner.classList.add('cover');
   pageInner.innerHTML = `
     <div class="cover-label">
-      <div class="cover-grade">1–5 класс</div>
+      <div class="cover-grade">1–4 класс</div>
       <div class="cover-title">Тетрадь-тренажёр</div>
       <div class="cover-divider"></div>
       <div class="cover-subtitle">Математика, русский язык<br>и окружающий мир</div>
@@ -219,7 +253,7 @@ function renderCover() {
 
 function coverSvg() {
   return `
-  <svg viewBox="0 0 360 340" xmlns="http://w3.org">
+  <svg viewBox="0 0 360 340" xmlns="http://www.w3.org/2000/svg">
     <path d="M45 60 Q90 90 70 135 T115 195" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round" opacity=".75"/>
     <path d="M295 35 Q325 55 315 85" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round" opacity=".75"/>
     <rect x="115" y="14" width="28" height="28" rx="4" fill="none" stroke="#fff" stroke-width="3" transform="rotate(-12 129 28)" opacity=".7"/>
@@ -339,7 +373,7 @@ function renderGrade() {
     <h1>${state.subject.name}</h1>
     <p class="subtitle">Выбери класс</p>
     <div class="grade-grid">
-      ${[1, 2, 3, 4, 5].map(g => `
+      ${[1, 2, 3, 4].map(g => `
         <button class="grade-btn" data-grade="${g}">
           ${g}<small>класс</small>
         </button>
@@ -600,6 +634,7 @@ function updateDotsAndNext(ok) {
   nextBtn.className = 'check-btn';
   nextBtn.textContent = isLast ? 'Показать результат' : 'Далее →';
   nextBtn.addEventListener('click', () => {
+    playTurn();                                  // звук перелистывания внутри задания
     if (isLast) {
       goTo(renderResult, 'forward');
     } else {
