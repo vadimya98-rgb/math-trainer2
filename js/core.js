@@ -1,8 +1,8 @@
 // ==========================================================
-// ЯДРО · книга, навигация, проверка (v26)
+// ЯДРО · книга, навигация, проверка (v2.0)
 // ==========================================================
 
-const APP_VERSION = '26';
+const APP_VERSION = '2.0';
 
 window.shuffle = function(arr) {
   const a = arr.slice();
@@ -300,7 +300,7 @@ function renderCover() {
       <div class="cover-grade">1–4 класс</div>
       <div class="cover-title">Тетрадь-тренажёр</div>
       <div class="cover-divider"></div>
-      <div class="cover-subtitle">Математика, русский язык<br>и окружающий мир</div>
+      <div class="cover-subtitle">Математика, русский язык,<br>литература и окружающий мир</div>
     </div>
     <div class="cover-art">${coverSvg()}</div>
     <button class="open-btn" id="open-btn">Открыть тетрадь <span>→</span></button>
