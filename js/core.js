@@ -77,7 +77,6 @@ function playWrong() {
   osc.start(now); osc.stop(now + 0.44);
 }
 
-// Звук перелистывания страницы — шелест бумаги + мягкий низкочастотный «вздох»
 function playTurn() {
   if (!state.soundOn) return;
   const ctx = getAudio(); if (!ctx) return;
@@ -131,7 +130,7 @@ function playTurn() {
   noise2.start(now + 0.05); noise2.stop(now + 0.24);
 }
 
-// ---------- Автосбор предметов из файлов ----------
+// ---------- Автосбор предметов ----------
 const SUBJECT_ORDER = ['math', 'russian', 'world'];
 
 const SUBJECTS = Object.keys(window)
@@ -149,7 +148,6 @@ SUBJECTS.forEach(subj => {
   TOPICS_BY_SUBJECT[subj.id] = subj.topics;
 });
 
-// ---------- Состояние ----------
 const state = {
   view: 'cover',
   subject: null,
@@ -223,8 +221,6 @@ function setPageNumber(text) {
 
 function goTo(renderFn, direction = 'forward') {
   if (animating) return;
-function goTo(renderFn, direction = 'forward') {
-  if (animating) return;
   animating = true;
   playTurn();
 
@@ -242,17 +238,17 @@ function goTo(renderFn, direction = 'forward') {
   const finish = () => {
     if (finished) return;
     finished = true;
-    renderFn();
+    try { renderFn(); } catch (e) { console.error(e); }
     inner.scrollTop = 0;
     inner.style.visibility = '';
-    sheet.remove();
+    if (sheet.parentNode) sheet.parentNode.removeChild(sheet);
     page.classList.remove('turning');
     animating = false;
   };
 
   page.classList.add('turning');
   sheet.addEventListener('animationend', finish, { once: true });
-  setTimeout(finish, 700);
+  setTimeout(finish, 650);
 }
 
 function navBar(backLabel, backFn) {
@@ -691,7 +687,6 @@ function updateDotsAndNext(ok) {
   nextBtn.className = 'check-btn';
   nextBtn.textContent = isLast ? 'Показать результат' : 'Далее →';
   nextBtn.addEventListener('click', () => {
-    playTurn();
     if (isLast) {
       goTo(renderResult, 'forward');
     } else {
