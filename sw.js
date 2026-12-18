@@ -1,7 +1,7 @@
 // ==========================================================
-// Service Worker · офлайн (статическая версия v25)
+// Service Worker · офлайн (статическая версия v26)
 // ==========================================================
-const VERSION = '25';
+const VERSION = '26';
 const CACHE_NAME = 'workbook-v' + VERSION;
 
 const ASSETS = [
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/math.js',
   './js/russian.js',
   './js/world.js',
+  './js/literature.js',
   './js/core.js',
   './manifest.json',
   './icon.svg',
