@@ -1,15 +1,16 @@
 /* ============================================================================
-   style.css — v20 · тетрадная разлиновка, карточки, кнопки, поля ввода
+   style.css — тетрадная разлиновка, карточки, кнопки, поля ввода
+   Косая линия (45°) для русского языка — вместо прямой горизонтальной.
    ========================================================================== */
 
 :root {
-  --ink:   #2d3a4a;
-  --muted: #7a8794;
-  --paper: #fbf9f4;
-  --line:  rgba(77, 140, 255, 0.34);
-  --accent-math:   #2f6fb2;
-  --accent-russian:#b2582f;
-  --accent-world:  #3f8b5f;
+  --ink:    #2d3a4a;
+  --muted:  #7a8794;
+  --paper:  #fbf9f4;
+  --line:   rgba(77, 140, 255, 0.34);
+  --accent-math:    #2f6fb2;
+  --accent-russian: #b2582f;
+  --accent-world:   #3f8b5f;
 }
 
 * { box-sizing: border-box; }
@@ -51,9 +52,9 @@ html, body {
   border-radius: 14px;
 }
 
-/* --- Тетрадная разлиновка (только русский язык) --------------------------- */
-/* Было: прямая горизонтальная линия через 32px.
-   Стало: частая косая 45°, шаг 28px / линия 2px. */
+/* --- Тетрадная разлиновка (только русский язык) ----------------------------
+   Было: прямая горизонтальная линия через 32px.
+   Стало: частая косая 45°, шаг 28px прозрачно / 2px линия. */
 .page.ruled .page-inner {
   background-image: repeating-linear-gradient(
     45deg,
@@ -84,7 +85,7 @@ html, body {
 .subject-card-name  { font-size: 15px; font-weight: 600; }
 .subject-card-sub   { font-size: 11px; color: var(--muted); }
 
-/* --- Список классов и тем -------------------------------------------------- */
+/* --- Списки классов и тем -------------------------------------------------- */
 .grade-list, .topic-list {
   display: flex; flex-direction: column; gap: 10px; margin-top: 16px;
 }
@@ -154,7 +155,6 @@ html, body {
   .page-inner { padding: 26px 34px 34px; }
   .subject-grid { grid-template-columns: 1fr 1fr 1fr; }
   .page.ruled .page-inner {
-    /* та же косая разлиновка, на широком экране — чаще не нужно */
     background-image: repeating-linear-gradient(
       45deg,
       transparent,
