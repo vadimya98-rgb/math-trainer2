@@ -1,8 +1,8 @@
 // ==========================================================
-// ЯДРО · книга, навигация, проверка (v24)
+// ЯДРО · книга, навигация, проверка (v25)
 // ==========================================================
 
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 
 window.shuffle = function(arr) {
   const a = arr.slice();
@@ -213,6 +213,10 @@ function applyPaperStyle() {
   else if (isMath && isInsideSubject) pageEl.classList.add('math');
   else if (isWorldBgView) pageEl.classList.add('world');
   else if (isWorldCellView) pageEl.classList.add('world-cell');
+
+  // Стикеры обложки: видны только на обложке
+  const wb = document.getElementById('workbook');
+  if (wb) wb.classList.toggle('cover-open', state.view !== 'cover');
 }
 
 function setPageNumber(text) {
