@@ -138,15 +138,14 @@ body {
   background-repeat: no-repeat, no-repeat;
 }
 
-/* --- РУССКИЙ: частая косая линия (ГОСТ, начальная школа) ----------------- */
+/* --- РУССКИЙ: фоновая картинка-линовка ----------------------------------- */
 .page.ruled .page-inner {
   background-color: #fffdf4;
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 15px, rgba(80,120,180,0.55) 15px 16px),
-    repeating-linear-gradient(0deg, transparent 0 30px, rgba(80,120,180,0.30) 30px 31px),
-    repeating-linear-gradient(65deg, transparent 0 9px, rgba(80,120,180,0.40) 9px 10px);
-  background-size: 100% 32px, 100% 32px, 14px 32px;
-  background-attachment: local, local, local;
+  background-image: url("bg-ruled.png");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: repeat;
+  background-attachment: local;
 }
 
 /* --- МАТЕМАТИКА: клетка --------------------------------------------------- */
@@ -207,7 +206,7 @@ body {
   border-radius: 12px;
   overflow: hidden;
   padding: 24px 22px 42px 46px;
-  transform-origin: left bottom;
+  transform-origin: right bottom;
   backface-visibility: hidden;
   box-shadow: -14px 8px 34px rgba(0,0,0,0.30);
   will-change: transform, opacity;
@@ -228,11 +227,10 @@ body {
 }
 .page.ruled .turn-sheet {
   background-color: #fffdf4;
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 15px, rgba(80,120,180,0.55) 15px 16px),
-    repeating-linear-gradient(0deg, transparent 0 30px, rgba(80,120,180,0.30) 30px 31px),
-    repeating-linear-gradient(65deg, transparent 0 9px, rgba(80,120,180,0.40) 9px 10px);
-  background-size: 100% 32px, 100% 32px, 14px 32px;
+  background-image: url("bg-ruled.png");
+  background-size: cover;
+  background-position: center top;
+  background-repeat: repeat;
 }
 .page.subject-screen .turn-sheet {
   background-image:
@@ -464,22 +462,7 @@ h1 { font-size: 1.65rem; font-weight: 900; color: #1f4b8f; margin-bottom: 4px; }
   .page-inner { padding: 16px 12px 36px 32px; }
   .page::after { left: 22px; }
 
-  .page.ruled .page-inner {
-    background-image:
-      repeating-linear-gradient(0deg, transparent 0 11px, rgba(80,120,180,0.55) 11px 12px),
-      repeating-linear-gradient(0deg, transparent 0 23px, rgba(80,120,180,0.30) 23px 24px),
-      repeating-linear-gradient(65deg, transparent 0 7px, rgba(80,120,180,0.40) 7px 8px);
-    background-size: 100% 24px, 100% 24px, 11px 24px;
-  }
-
   .turn-sheet { padding: 16px 12px 36px 32px; }
-  .page.ruled .turn-sheet {
-    background-image:
-      repeating-linear-gradient(0deg, transparent 0 11px, rgba(80,120,180,0.55) 11px 12px),
-      repeating-linear-gradient(0deg, transparent 0 23px, rgba(80,120,180,0.30) 23px 24px),
-      repeating-linear-gradient(65deg, transparent 0 7px, rgba(80,120,180,0.40) 7px 8px);
-    background-size: 100% 24px, 100% 24px, 11px 24px;
-  }
 
   .cover-label { padding: 12px 10px 14px; margin-top: 6px; }
   .cover-title { font-size: 1.85rem; }
@@ -526,22 +509,7 @@ h1 { font-size: 1.65rem; font-weight: 900; color: #1f4b8f; margin-bottom: 4px; }
   .page::after { left: 54px; width: 3px; }
   .page-inner { padding: 34px 40px 56px 74px; background-size: 32px 32px; }
 
-  .page.ruled .page-inner {
-    background-image:
-      repeating-linear-gradient(0deg, transparent 0 19px, rgba(80,120,180,0.55) 19px 20px),
-      repeating-linear-gradient(0deg, transparent 0 39px, rgba(80,120,180,0.30) 39px 40px),
-      repeating-linear-gradient(65deg, transparent 0 11px, rgba(80,120,180,0.40) 11px 12px);
-    background-size: 100% 40px, 100% 40px, 18px 40px;
-  }
-
   .turn-sheet { padding: 34px 40px 56px 74px; }
-  .page.ruled .turn-sheet {
-    background-image:
-      repeating-linear-gradient(0deg, transparent 0 19px, rgba(80,120,180,0.55) 19px 20px),
-      repeating-linear-gradient(0deg, transparent 0 39px, rgba(80,120,180,0.30) 39px 40px),
-      repeating-linear-gradient(65deg, transparent 0 11px, rgba(80,120,180,0.40) 11px 12px);
-    background-size: 100% 40px, 100% 40px, 18px 40px;
-  }
   .page.math .turn-sheet,
   .page.world-cell .turn-sheet { background-size: 32px 32px; }
 
