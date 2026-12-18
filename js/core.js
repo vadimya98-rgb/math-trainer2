@@ -198,16 +198,20 @@ function applyPaperStyle() {
   const isRussian = state.subject && state.subject.id === 'russian';
   const isMath = state.subject && state.subject.id === 'math';
   const isWorld = state.subject && state.subject.id === 'world';
-  // доска убрана — на выборе предмета тот же фон, что на главной (клетка .page-inner)
-  const showRuled = isRussian && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
-  const showMath  = isMath  && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
-  const showWorld = isWorld && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
 
-  pageEl.classList.remove('ruled', 'math', 'world', 'board');
-  if (showRuled) pageEl.classList.add('ruled');
+  const isSubjectScreen = state.view === 'subject';
+  const isInsideSubject = ['grade', 'topics', 'exercise', 'result'].includes(state.view);
+
+  const showRuled = isRussian && isInsideSubject;
+  const showMath  = isMath  && isInsideSubject;
+  const showWorld = isWorld && isInsideSubject;
+
+  pageEl.classList.remove('ruled', 'math', 'world', 'board', 'subject-screen');
+
+  if (isSubjectScreen) pageEl.classList.add('subject-screen');
+  else if (showRuled) pageEl.classList.add('ruled');
   else if (showMath) pageEl.classList.add('math');
   else if (showWorld) pageEl.classList.add('world');
-  // на 'cover' и 'subject' — ничего не добавляем: фон главной (клетка .page-inner по умолчанию)
 }
 
 function setPageNumber(text) {
