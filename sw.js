@@ -1,7 +1,7 @@
 // ==========================================================
-// Service Worker · офлайн (статическая версия v21)
+// Service Worker · офлайн (статическая версия v22)
 // ==========================================================
-const VERSION = '21';
+const VERSION = '22';
 const CACHE_NAME = 'workbook-v' + VERSION;
 
 const ASSETS = [
@@ -14,6 +14,8 @@ const ASSETS = [
   './js/core.js',
   './manifest.json',
   './icon.svg',
+  './bg-subject.png',
+  './bg-world.png',
 ];
 
 const FONT_CSS = 'https://googleapis.com';
