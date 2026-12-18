@@ -223,6 +223,8 @@ function setPageNumber(text) {
 
 function goTo(renderFn, direction = 'forward') {
   if (animating) return;
+function goTo(renderFn, direction = 'forward') {
+  if (animating) return;
   animating = true;
   playTurn();
 
@@ -250,7 +252,7 @@ function goTo(renderFn, direction = 'forward') {
 
   page.classList.add('turning');
   sheet.addEventListener('animationend', finish, { once: true });
-  setTimeout(finish, 720);
+  setTimeout(finish, 700);
 }
 
 function navBar(backLabel, backFn) {
