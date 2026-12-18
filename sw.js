@@ -1,7 +1,7 @@
 // ==========================================================
-// Service Worker · офлайн (статическая версия v19)
+// Service Worker · офлайн (статическая версия v20)
 // ==========================================================
-const VERSION = '19';
+const VERSION = '20';
 const CACHE_NAME = 'workbook-v' + VERSION;
 
 const ASSETS = [
@@ -26,7 +26,7 @@ async function precacheFonts(cache) {
     await cache.put(FONT_CSS, new Response(css, {
       headers: { 'Content-Type': 'text/css; charset=utf-8' },
     }));
-    const urls = [...css.matchAll(/url\((https:\/\/[^)]+)\)/g)].map(m => m[1]);
+    const urls = [...css.matchAll(/url$(https:\/\/[^)]+)$/g)].map(m => m[1]);
     await Promise.all(urls.map(u =>
       fetch(u, { mode: 'cors', cache: 'no-store' })
         .then(r => r.ok && cache.put(u, r))
