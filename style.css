@@ -107,7 +107,6 @@ body {
   transform-origin: top left;
 }
 
-/* Открыли книгу — стикеры уезжают за верхний край обложки */
 .workbook.cover-open .cover-ribbon {
   transform: translateY(-70px) rotate(24deg) scale(0.9);
   opacity: 0;
@@ -141,7 +140,6 @@ body {
 }
 .page-inner::-webkit-scrollbar { display: none; }
 
-/* --- ВЫБОР ПРЕДМЕТА: фон-книги ------------------------------------------- */
 .page.subject-screen .page-inner {
   background-color: #fffdf4;
   background-image:
@@ -152,7 +150,6 @@ body {
   background-repeat: no-repeat, no-repeat;
 }
 
-/* --- РУССКИЙ: фоновая картинка-линовка ----------------------------------- */
 .page.ruled .page-inner {
   background-color: #fffdf4;
   background-image: url("bg-ruled.png");
@@ -162,7 +159,6 @@ body {
   background-attachment: local;
 }
 
-/* --- МАТЕМАТИКА: клетка --------------------------------------------------- */
 .page.math .page-inner {
   background-color: #fffdf4;
   background-image:
@@ -172,7 +168,6 @@ body {
   background-attachment: local;
 }
 
-/* --- ОКРУЖАЮЩИЙ МИР: джунгли на grade/topics ---------------------------- */
 .page.world .page-inner {
   background-color: #eaf7ee;
   background-image:
@@ -198,7 +193,6 @@ body {
   z-index: 2;
 }
 
-/* --- ОКРУЖАЮЩИЙ МИР: в задании — клетка -------------------------------- */
 .page.world-cell .page-inner {
   background-color: #fffdf4;
   background-image:
@@ -208,7 +202,7 @@ body {
   background-attachment: local;
 }
 
-/* --- Анимация перелистывания: угол по правому краю ---------------------- */
+/* --- Перелистывание: простой сдвиг + растворение в сторону корешка ------ */
 .page.turning { overflow: hidden; }
 
 .turn-sheet {
@@ -220,10 +214,9 @@ body {
   border-radius: 12px;
   overflow: hidden;
   padding: 24px 22px 42px 46px;
-  transform-origin: right center;
-  backface-visibility: hidden;
-  box-shadow: -10px 6px 26px rgba(0,0,0,0.28);
   will-change: transform, opacity;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  transform-origin: center center;
 }
 .page.math .turn-sheet,
 .page.world-cell .turn-sheet {
@@ -254,37 +247,24 @@ body {
   background-position: center, center;
 }
 
-.turn-sheet.to-left  { animation: sheetTurnUp   0.55s cubic-bezier(0.4, 0.0, 0.3, 1) forwards; }
-.turn-sheet.to-right { animation: sheetTurnDown 0.55s cubic-bezier(0.4, 0.0, 0.3, 1) forwards; }
-
-@keyframes sheetTurnUp {
-  0% {
-    transform: perspective(1100px) translate(0, 0) rotateY(0deg) rotateZ(0deg);
-    opacity: 1;
-  }
-  55% {
-    transform: perspective(1100px) translate(-6px, -10px) rotateY(-55deg) rotateZ(-4deg) scale(0.985);
-    opacity: 0.85;
-  }
-  100% {
-    transform: perspective(1100px) translate(-14px, -22px) rotateY(-96deg) rotateZ(-7deg) scale(0.97);
-    opacity: 0;
-  }
+/* Вперёд: лист уходит влево к корешку, чуть вверх и растворяется */
+.turn-sheet.to-left {
+  animation: sheetOutLeft 0.5s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
+}
+/* Назад: лист уходит вправо, чуть вниз и растворяется */
+.turn-sheet.to-right {
+  animation: sheetOutRight 0.5s cubic-bezier(0.4, 0.0, 0.2, 1) forwards;
 }
 
-@keyframes sheetTurnDown {
-  0% {
-    transform: perspective(1100px) translate(0, 0) rotateY(0deg) rotateZ(0deg);
-    opacity: 1;
-  }
-  55% {
-    transform: perspective(1100px) translate(-6px, 10px) rotateY(55deg) rotateZ(4deg) scale(0.985);
-    opacity: 0.85;
-  }
-  100% {
-    transform: perspective(1100px) translate(-14px, 22px) rotateY(96deg) rotateZ(7deg) scale(0.97);
-    opacity: 0;
-  }
+@keyframes sheetOutLeft {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  55%  { transform: translate3d(-14%, -2%, 0) scale(0.98); opacity: 0.85; }
+  100% { transform: translate3d(-42%, -4%, 0) scale(0.94); opacity: 0; }
+}
+@keyframes sheetOutRight {
+  0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  55%  { transform: translate3d(14%, 2%, 0) scale(0.98); opacity: 0.85; }
+  100% { transform: translate3d(42%, 4%, 0) scale(0.94); opacity: 0; }
 }
 
 .page-number {
