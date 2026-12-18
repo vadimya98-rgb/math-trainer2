@@ -78,26 +78,52 @@ function playWrong() {
   osc.start(now); osc.stop(now + 0.44);
 }
 
-// Звук перелистывания страницы (шелест, две короткие ноты)
+// Звук перелистывания страницы — шуршание (коричневый шум), не «уху»
 function playTurn() {
   if (!state.soundOn) return;
   const ctx = getAudio(); if (!ctx) return;
   const now = ctx.currentTime;
-  const notes = [
-    { f: 320, t: 0.00, d: 0.16, g: 0.10 },
-    { f: 400, t: 0.10, d: 0.18, g: 0.08 },
-  ];
-  notes.forEach(({ f, t, d, g }) => {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(f, now + t);
-    gain.gain.setValueAtTime(0.0001, now + t);
-    gain.gain.exponentialRampToValueAtTime(g, now + t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + t + d);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(now + t); osc.stop(now + t + d + 0.05);
-  });
+  const dur = 0.18;
+  const noise = ctx.createBufferSource();
+  const bufLen = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < bufLen; i++) {
+    // коричневый шум: сильное затухание низких частот, шелест страницы
+    last = (last + (Math.random() * 2 - 1) * 0.05) / 1.6;
+    d[i] = last * 0.5;
+  }
+  noise.buffer = buf;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.6;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  noise.connect(lp); lp.connect(gain); gain.connect(ctx.destination);
+  noise.start(now); noise.stop(now + dur + 0.05);
+
+  // второй слой — чуть тише и короче, для «шелеста», а не тона
+  const now2 = now + 0.05;
+  const dur2 = 0.12;
+  const n2 = ctx.createBufferSource();
+  const b2 = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur2), ctx.sampleRate);
+  const d2 = b2.getChannelData(0);
+  let l2 = 0;
+  for (let i = 0; i < b2.length; i++) {
+    l2 = (l2 + (Math.random() * 2 - 1) * 0.04) / 1.7;
+    d2[i] = l2 * 0.32;
+  }
+  n2.buffer = b2;
+  const lp2 = ctx.createBiquadFilter();
+  lp2.type = 'lowpass'; lp2.frequency.value = 1200; lp2.Q.value = 0.5;
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.0001, now2);
+  g2.gain.exponentialRampToValueAtTime(0.14, now2 + 0.02);
+  g2.gain.exponentialRampToValueAtTime(0.0001, now2 + dur2);
+  n2.connect(lp2); lp2.connect(g2); g2.connect(ctx.destination);
+  n2.start(now2); n2.stop(now2 + dur2 + 0.05);
 }
 
 // ---------- Автосбор предметов из файлов ----------
@@ -172,16 +198,16 @@ function applyPaperStyle() {
   const isRussian = state.subject && state.subject.id === 'russian';
   const isMath = state.subject && state.subject.id === 'math';
   const isWorld = state.subject && state.subject.id === 'world';
-  const isBoard = ['subject', 'grade', 'topics'].includes(state.view);   // выбор предмета/класса/задания
+  // доска убрана — на выборе предмета тот же фон, что на главной (клетка .page-inner)
   const showRuled = isRussian && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
-  const showMath = isMath && ['exercise', 'result'].includes(state.view);
-  const showWorld = isWorld && ['exercise', 'result'].includes(state.view);
+  const showMath  = isMath  && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
+  const showWorld = isWorld && ['grade', 'topics', 'exercise', 'result'].includes(state.view);
 
-  pageEl.classList.remove('ruled', 'board', 'math', 'world');
+  pageEl.classList.remove('ruled', 'math', 'world', 'board');
   if (showRuled) pageEl.classList.add('ruled');
   else if (showMath) pageEl.classList.add('math');
   else if (showWorld) pageEl.classList.add('world');
-  else if (isBoard) pageEl.classList.add('board');
+  // на 'cover' и 'subject' — ничего не добавляем: фон главной (клетка .page-inner по умолчанию)
 }
 
 function setPageNumber(text) {
@@ -634,7 +660,7 @@ function updateDotsAndNext(ok) {
   nextBtn.className = 'check-btn';
   nextBtn.textContent = isLast ? 'Показать результат' : 'Далее →';
   nextBtn.addEventListener('click', () => {
-    playTurn();                                  // звук перелистывания внутри задания
+    playTurn();                                  // шуршание при «Далее» внутри задания
     if (isLast) {
       goTo(renderResult, 'forward');
     } else {
