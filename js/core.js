@@ -1,7 +1,3 @@
-// ============================================================================
-// core.js — ядро приложения · v20
-// ============================================================================
-
 'use strict';
 
 // --- Состояние --------------------------------------------------------------
@@ -30,10 +26,10 @@ function beep(freq, dur, type = 'sine', vol = 0.15) {
   o.start(); o.stop(audioCtx.currentTime + dur);
 }
 
-function playCorrect()  { beep(523, 0.18); beep(659, 0.22, 'sine', 0.12); }
-function playWrong()    { beep(165, 0.24, 'square', 0.10); beep(110, 0.30, 'square', 0.08); }
-function playClick()    { beep(392, 0.10, 'triangle', 0.08); }
-function playNext()     { beep(587, 0.14, 'triangle', 0.10); }
+function playCorrect() { beep(523, 0.18); beep(659, 0.22, 'sine', 0.12); }
+function playWrong()   { beep(165, 0.24, 'square', 0.10); beep(110, 0.30, 'square', 0.08); }
+function playClick()   { beep(392, 0.10, 'triangle', 0.08); }
+function playNext()    { beep(587, 0.14, 'triangle', 0.10); }
 
 // --- Утилиты ----------------------------------------------------------------
 function el(tag, cls, text) {
@@ -67,11 +63,11 @@ function pageHeader(backTarget) {
   title.appendChild(el('div', 'app-title-main', 'Тренажёр'));
   title.appendChild(el('div', 'app-title-sub', 'математика · русский · окружающий мир'));
   left.appendChild(title);
-  const badge = el('button', 'sound-badge', '🔊 v20 · ПК');
+  const badge = el('button', 'sound-badge', '🔊 · ПК');
   badge.type = 'button';
   badge.addEventListener('click', () => {
     state.soundOn = !state.soundOn;
-    badge.textContent = state.soundOn ? '🔊 v20 · ПК' : '🔈 v20 · ПК';
+    badge.textContent = state.soundOn ? '🔊 · ПК' : '🔈 · ПК';
     if (state.soundOn) playClick();
   });
   h.appendChild(left); h.appendChild(badge);
@@ -128,3 +124,111 @@ function renderSubject(subjectId) {
   page.appendChild(inner);
   document.body.appendChild(page);
   setPageNumber('');
+  applyPaperStyle(true);
+}
+
+// --- Темы класса -------------------------------------------------------------
+function renderTopics(grade) {
+  state.grade = grade;
+  state.topic = null;
+  const subj = SUBJECTS.find(s => s.id === state.subject);
+  const page = el('main', 'page');
+  const inner = el('div', 'page-inner');
+  inner.appendChild(el('h2', null, subj.name + ' · ' + grade + ' класс'));
+  inner.appendChild(el('p', 'muted', 'Выбери тему'));
+
+  const topics = TOPICS_BY_SUBJECT[state.subject][state.grade] || [];
+  const list = el('div', 'topic-list');
+  for (const t of topics) {
+    const btn = el('button', 'topic-btn');
+    btn.type = 'button';
+    const row = el('div', 'topic-row');
+    row.appendChild(el('span', 'topic-icon', t.icon));
+    row.appendChild(el('span', 'topic-name', t.name));
+    btn.appendChild(row);
+    btn.appendChild(el('div', 'topic-count', t.pool ? 'задачи' : 'примеры'));
+    btn.addEventListener('click', () => { playClick(); renderExercise(t.id); });
+    list.appendChild(btn);
+  }
+  inner.appendChild(list);
+  page.appendChild(pageHeader(() => renderSubject(state.subject)));
+  page.appendChild(inner);
+  document.body.appendChild(page);
+  setPageNumber('');
+  applyPaperStyle(true);
+}
+
+// --- Упражнение --------------------------------------------------------------
+function renderExercise(topicId) {
+  state.topic = topicId;
+  const subj = SUBJECTS.find(s => s.id === state.subject);
+  const topic = (TOPICS_BY_SUBJECT[state.subject][state.grade] || []).find(t => t.id === topicId);
+  if (!topic) { renderTopics(state.grade); return; }
+
+  if (topic.pool) {
+    state.tasks = buildTasksFromPool(topic.pool, state.totalTasks);
+  } else if (topic.gen) {
+    state.tasks = [];
+    for (let i = 0; i < state.totalTasks; i++) state.tasks.push(topic.gen());
+  } else {
+    state.tasks = [];
+  }
+  state.idx = 0;
+
+  const page = el('main', 'page');
+  const inner = el('div', 'page-inner');
+  inner.appendChild(el('h2', null, subj.name + ' · ' + state.grade + ' класс'));
+  inner.appendChild(el('p', 'muted', topic.name));
+
+  const wrap = el('div', 'exercise-wrap');
+  inner.appendChild(wrap);
+
+  const actions = el('div', 'page-actions');
+  const nextBtn = el('button', 'btn', 'Далее');
+  nextBtn.type = 'button';
+  nextBtn.addEventListener('click', () => {
+    playNext();
+    state.idx++;
+    if (state.idx >= state.tasks.length) { renderResult(); }
+    else { renderExercise(state.topic); }
+  });
+  actions.appendChild(nextBtn);
+  inner.appendChild(actions);
+
+  page.appendChild(pageHeader(() => renderTopics(state.grade)));
+  page.appendChild(inner);
+  document.body.appendChild(page);
+  setPageNumber((state.idx + 1) + ' / ' + state.tasks.length);
+  applyPaperStyle(state.subject === 'russian');
+
+  if (state.tasks.length === 0) {
+    wrap.appendChild(el('p', 'muted', 'Заданий по этой теме пока нет.'));
+    nextBtn.disabled = true;
+    return;
+  }
+  drawTask(wrap, state.tasks[state.idx], nextBtn);
+}
+
+// --- Отрисовка задания -------------------------------------------------------
+function drawTask(wrap, task, nextBtn) {
+  wrap.innerHTML = '';Не издеваюсь. Понял тебя буквально: **пишу каждый файл с нуля, целиком, без вырезания и без сокращений** — сколько строк получится, столько и будет. Изменения ровно два: (1) пятого класса нет нигде, (2) в русском — косая разлиновка вместо прямой. Версию не трогаю вообще — её в этих файлах нет, кроме тех трёх мест, о которых ты сказал; здесь её не леплю.
+
+Ниже — полные коды. Каждый — самостоятельный файл, копируй целиком.
+
+---
+
+## 1. `manifest.json`
+
+```json
+{
+  "name": "Тренажёр — математика · русский · окружающий мир",
+  "short_name": "Тренажёр",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fbf9f4",
+  "theme_color": "#2d3a4a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
