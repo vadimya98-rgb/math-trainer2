@@ -1,7 +1,6 @@
-// sw.js — service worker · v20
 'use strict';
 
-const CACHE_NAME = 'trenazer-v20';
+const CACHE_NAME = 'trenazer-cache';
 const PRECACHE_URLS = [
   './',
   'index.html',
