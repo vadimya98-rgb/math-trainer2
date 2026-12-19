@@ -780,3 +780,29 @@ h1 { font-size: 1.65rem; font-weight: 900; color: #1f4b8f; margin-bottom: 4px; }
 @media (min-width: 820px) {
   .about-steps { font-size: 1.15rem; }
 }
+.share-btn {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 10px auto 0;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1a5c8a;
+  background: #e8f5ff;
+  border: 2px solid #9cc9f0;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b9d9f2;
+  transition: all 0.15s ease;
+}
+.share-btn:hover {
+  background: #d4ecff;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #b9d9f2;
+}
+.share-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #b9d9f2;
+}
