@@ -1,8 +1,8 @@
 // ==========================================================
-// ЯДРО · книга, навигация, проверка (v2.2)
+// ЯДРО · книга, навигация, проверка (v2.3)
 // ==========================================================
 
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.3';
 
 window.shuffle = function(arr) {
   const a = arr.slice();
@@ -131,7 +131,7 @@ function playTurn() {
 }
 
 // ---------- Автосбор предметов ----------
-const SUBJECT_ORDER = ['math', 'russian', 'world'];
+const SUBJECT_ORDER = ['math', 'russian', 'world', 'literature'];
 
 const SUBJECTS = Object.keys(window)
   .filter(k => k.endsWith('_SUBJECT'))
@@ -287,6 +287,51 @@ function generateTasksForTopic(topic) {
   return Array.from({ length: state.totalTasks }, () => topic.gen());
 }
 
+// ---------- Модалка «О проекте» ----------
+function openAbout() {
+  if (document.getElementById('about-modal')) return;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'about-modal';
+  overlay.className = 'about-overlay';
+  overlay.innerHTML = `
+    <div class="about-window" role="dialog" aria-modal="true" aria-label="О проекте">
+      <button class="about-close" id="about-close" aria-label="Закрыть">✕</button>
+      <div class="about-content">
+        <h2>О проекте</h2>
+        <p>«Тетрадь-тренажёр» — это небольшой статический сайт для тренировки и закрепления знаний учеников начальной школы. Он не требует регистрации: открыл — и занимаешься.</p>
+        <p>В основе заданий лежит материал школьной программы 1–4 классов. Около 90% вопросов взяты из учебного плана по математике, русскому языку, литературному чтению и окружающему миру. Остальное — небольшие дополнения, которые помогают расширить кругозор и потренироваться в игровой форме.</p>
+        <p>Как пользоваться:</p>
+        <ol class="about-steps">
+          <li>Нажмите «Открыть тетрадь».</li>
+          <li>Выберите предмет.</li>
+          <li>Выберите класс и тему.</li>
+          <li>Отвечайте на вопросы — после каждого ответа приложение сразу показывает результат.</li>
+        </ol>
+        <p>В конце задания вы увидите, сколько ответов верных, и сможете пройти тему ещё раз или выбрать другую.</p>
+        <p>Тренируйтесь, учитесь и получайте удовольствие. 🤲</p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const close = () => {
+    overlay.classList.add('closing');
+    setTimeout(() => overlay.remove(), 180);
+  };
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close();
+  });
+  overlay.querySelector('#about-close').addEventListener('click', close);
+  document.addEventListener('keydown', function onEsc(e) {
+    if (e.key === 'Escape') {
+      close();
+      document.removeEventListener('keydown', onEsc);
+    }
+  });
+}
+
 // ==========================================================
 // ЭКРАНЫ
 // ==========================================================
@@ -304,8 +349,13 @@ function renderCover() {
     </div>
     <div class="cover-art">${coverSvg()}</div>
     <button class="open-btn" id="open-btn">Открыть тетрадь <span>→</span></button>
+    <button class="about-btn" id="about-btn">
+      <span class="about-badge">!</span>
+      <span>О проекте</span>
+    </button>
   `;
   document.getElementById('open-btn').addEventListener('click', () => goTo(renderSubject, 'forward'));
+  document.getElementById('about-btn').addEventListener('click', openAbout);
 }
 
 function coverSvg() {
