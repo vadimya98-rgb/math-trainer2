@@ -1,5 +1,5 @@
 // ==========================================================
-// Service Worker · офлайн (статическая версия v2.3)
+// Service Worker · офлайн (v2.3, исправлены шрифты)
 // ==========================================================
 const VERSION = '2.3';
 const CACHE_NAME = 'workbook-v' + VERSION;
@@ -20,7 +20,7 @@ const ASSETS = [
   './bg-ruled.png',
 ];
 
-const FONT_CSS = 'https://googleapis.com';
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Bad+Script:wght@500;600;700&display=swap';
 
 async function precacheFonts(cache) {
   try {
@@ -30,7 +30,7 @@ async function precacheFonts(cache) {
     await cache.put(FONT_CSS, new Response(css, {
       headers: { 'Content-Type': 'text/css; charset=utf-8' },
     }));
-    const urls = [...css.matchAll(/url$(https:\/\/[^)]+)$/g)].map(m => m[1]);
+    const urls = [...css.matchAll(/url\((https:\/\/[^)]+)\)/g)].map(m => m[1]);
     await Promise.all(urls.map(u =>
       fetch(u, { mode: 'cors', cache: 'no-store' })
         .then(r => r.ok && cache.put(u, r))
@@ -39,7 +39,6 @@ async function precacheFonts(cache) {
   } catch (e) {}
 }
 
-// Установка: кэшируем все файлы в CACHE_NAME
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -53,7 +52,6 @@ self.addEventListener('install', (event) => {
   })());
 });
 
-// Активация: удаляем все старые кэши, кроме текущего CACHE_NAME
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -67,14 +65,12 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-// Отдаём текущую версию по запросу страницы
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'GET_VERSION' && event.source) {
     event.source.postMessage({ type: 'VERSION', version: VERSION });
   }
 });
 
-// Перехват запросов (Network-First для HTML, Cache-First для остального)
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
