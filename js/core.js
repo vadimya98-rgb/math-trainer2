@@ -214,7 +214,6 @@ function applyPaperStyle() {
   else if (isWorldBgView) pageEl.classList.add('world');
   else if (isWorldCellView) pageEl.classList.add('world-cell');
 
-  // Стикеры обложки: видны только на обложке
   const wb = document.getElementById('workbook');
   if (wb) wb.classList.toggle('cover-open', state.view !== 'cover');
 }
@@ -330,6 +329,87 @@ function openAbout() {
       document.removeEventListener('keydown', onEsc);
     }
   });
+}
+
+// ---------- Экспорт результатов в файл ----------
+function shareResults() {
+  const total = state.totalTasks;
+  const score = state.score;
+  const wrong = total - score;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateStr = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
+  const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+  const lines = [];
+  lines.push('Тетрадь-тренажёр · результат задания');
+  lines.push('======================================');
+  lines.push(`Дата: ${dateStr} ${timeStr}`);
+  lines.push(`Предмет: ${state.subject ? state.subject.name : '—'}`);
+  lines.push(`Класс: ${state.grade ? state.grade : '—'}`);
+  lines.push(`Тема: ${state.topic ? state.topic.name : '—'}`);
+  lines.push('');
+  lines.push('Задания:');
+  lines.push('--------------------------------------');
+
+  state.tasks.forEach((task, i) => {
+    const ok = state.results[i] === true;
+    let question = '';
+    let correctAnswer = '';
+    let userAnswer = '';
+
+    if (task.type === 'math') {
+      if (task.taskText) {
+        question = task.taskText;
+      } else {
+        const isDec = Boolean(task.isDecimal);
+        question = `${formatNumber(task.a, isDec)} ${task.op} ${formatNumber(task.b, isDec)} = ?`;
+      }
+      correctAnswer = formatNumber(task.answer, Boolean(task.isDecimal));
+      userAnswer = task._userAnswer || '—';
+    } else if (task.type === 'quiz') {
+      question = task.question;
+      correctAnswer = task.options[task.correctIndex];
+      userAnswer = task._userAnswer || '—';
+    } else {
+      question = `${task.prompt} ${task.word ? '«' + task.word + '»' : ''}`.trim();
+      correctAnswer = task.options[task.correctIndex];
+      userAnswer = task._userAnswer || '—';
+    }
+
+    lines.push(`${i + 1}. ${question}`);
+    lines.push(`   Ваш ответ: ${userAnswer}`);
+    lines.push(`   Правильный ответ: ${correctAnswer}`);
+    lines.push(`   Результат: ${ok ? '✓ верно' : '✗ неверно'}`);
+    lines.push('');
+  });
+
+  lines.push('======================================');
+  lines.push(`Итого: ${score} из ${total} (${pct}%)`);
+  lines.push(`Правильных: ${score}`);
+  lines.push(`Неправильных: ${wrong}`);
+  lines.push('');
+  lines.push('Спасибо за тренировку! 🤲');
+
+  const content = lines.join('\n');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const safeSubject = (state.subject ? state.subject.name : 'result')
+    .toLowerCase().replace(/\s+/g, '-').replace(/[^a-zа-я0-9-]/gi, '');
+  const safeTopic = (state.topic ? state.topic.name : 'topic')
+    .toLowerCase().replace(/\s+/g, '-').replace(/[^a-zа-я0-9-]/gi, '');
+  const fileName = `result-${safeSubject}-${state.grade || 'class'}-${safeTopic}-${dateStr.replace(/\./g, '')}.txt`;
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ==========================================================
@@ -671,6 +751,8 @@ function onCheckMath() {
     return;
   }
 
+  task._userAnswer = input.value.trim();
+
   const ok = isCorrect(input.value, task.answer);
   state.checked = true;
   state.results[state.taskIndex] = ok;
@@ -702,6 +784,8 @@ function onCheckChoice(selectedIndex) {
   const task = state.tasks[state.taskIndex];
   const feedback = document.getElementById('feedback');
   const ok = selectedIndex === task.correctIndex;
+
+  task._userAnswer = task.options[selectedIndex];
 
   state.checked = true;
   state.results[state.taskIndex] = ok;
@@ -781,6 +865,7 @@ function renderResult() {
         <button class="check-btn" id="retry-btn">Ещё раз</button>
         <button class="nav-btn" id="to-topics-btn" style="padding:12px 20px;">Другая тема</button>
       </div>
+      <button class="share-btn" id="share-btn">Поделиться результатами</button>
     </div>
   `;
   pageInner.appendChild(box);
@@ -796,6 +881,7 @@ function renderResult() {
   document.getElementById('to-topics-btn').addEventListener('click', () => {
     goTo(renderTopics, 'back');
   });
+  document.getElementById('share-btn').addEventListener('click', shareResults);
 }
 
 renderCover();
